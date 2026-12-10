@@ -2,18 +2,19 @@
 
 Last 28 days, 648 scored hours.
 
-- ⚠️ MAE 1.57 worse than raw ECMWF (1.40)
+- ⚠️ MAE 1.56 worse than raw ECMWF (1.39)
 
 | | MAE (°C) | Pinball loss | 10-90% interval coverage |
 |---|---|---|---|
-| Corrected forecast | 1.57 | 0.487 | 69% |
-| Raw ECMWF | 1.40 | 0.699 | n/a |
+| Corrected forecast | 1.56 | 0.483 | 70% |
+| Raw ECMWF | 1.39 | 0.697 | n/a |
 
 ## Last 14 days
 
 | Day | MAE corrected | MAE raw | Coverage |
 |---|---|---|---|
-| 2026-12-08 | 2.17 | 1.88 | 23% |
+| 2026-12-09 | 1.10 | 1.26 | 87% |
+| 2026-12-08 | 2.02 | 1.72 | 29% |
 | 2026-12-07 | 2.05 | 1.07 | 25% |
 | 2026-12-06 | 1.96 | 0.89 | 42% |
 | 2026-12-05 | 2.14 | 1.69 | 67% |
@@ -26,4 +27,3 @@ Last 28 days, 648 scored hours.
 | 2026-11-28 | 1.90 | 0.49 | 58% |
 | 2026-11-27 | 1.08 | 0.38 | 96% |
 | 2026-11-26 | 0.85 | 0.32 | 100% |
-| 2026-11-25 | 0.58 | 0.69 | 100% |
