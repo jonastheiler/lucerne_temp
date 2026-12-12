@@ -1,7 +1,7 @@
 # Backtest
 
 Rolling-origin backtest: each month is forecast by a model trained only on earlier data.
-2025-03-01 to 2026-12-11, 15555 hours.
+2025-03-01 to 2026-12-12, 15582 hours.
 
 | Method | MAE (°C) | Pinball loss | 10-90% interval coverage (target 80%) |
 |---|---|---|---|
@@ -34,4 +34,4 @@ Rolling-origin backtest: each month is forecast by a model trained only on earli
 | 2026-09 | 0.99 | 1.08 | 0.92 |
 | 2026-10 | 1.11 | 1.25 | 1.07 |
 | 2026-11 | 1.22 | 1.27 | 1.22 |
-| 2026-12 | 1.73 | 2.02 | 2.00 |
+| 2026-12 | 1.71 | 1.95 | 1.91 |
