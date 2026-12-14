@@ -107,7 +107,7 @@ def fit(df: pd.DataFrame) -> Model:
         scores.append(np.maximum(pred[:, 0] - y[held_out], y[held_out] - pred[:, -1]))
     # An hour is inside the widened interval exactly when its score <= margin,
     # so the 80% quantile of the scores puts 80% of hours inside.
-    margin =float(np.quantile(np.concatenate(scores), COVERAGE))
+    margin = float(np.quantile(np.concatenate(scores), COVERAGE))
     return Model(fit_boosters(df), margin)
 
 
