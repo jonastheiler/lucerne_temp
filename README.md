@@ -182,3 +182,12 @@ tests/           # one file per module, including the leakage test
   That's fine for a learning project; a real service would need its own scheduler.
 - **One station.** The same code could loop over several stations, with altitude and
   location as features.
+
+## Data
+
+- Measurements: Source: MeteoSwiss ([open data](https://opendatadocs.meteoswiss.ch/general/terms-of-use)).
+- Forecasts: [Weather data by Open-Meteo.com](https://open-meteo.com/), from ECMWF's IFS model,
+  licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The corrected forecasts
+  are this project's changes to them.
+
+`data/archive/` holds both, so the backtest can be repeated.
