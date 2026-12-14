@@ -6,6 +6,7 @@ Writes site/index.html. The daily workflow publishes it with GitHub Pages.
 """
 
 import json
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -24,6 +25,8 @@ from lucerne_temp.monitor import (
 
 SITE_DIR = Path("site")
 TEMPLATE = Path(__file__).with_name("site.html")
+# d3 7.9.0 (ISC license), served with the page so visitors make no request to a CDN.
+D3 = Path(__file__).with_name("d3.min.js")
 CHART_DAYS = 14
 
 
@@ -96,6 +99,7 @@ def build(data_dir: Path = DATA_DIR, site_dir: Path = SITE_DIR) -> Path:
     site_dir.mkdir(exist_ok=True)
     path = site_dir / "index.html"
     path.write_text(page, encoding="utf-8")
+    shutil.copy(D3, site_dir)
     return path
 
 
