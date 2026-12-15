@@ -1,7 +1,8 @@
+import numpy as np
 import pandas as pd
 import pytest
 
-from lucerne_temp.monitor import check
+from lucerne_temp.monitor import WINDOW, check, fallback, needs_retrain
 from lucerne_temp.train import MIN_TRAINING_DAYS, folds, gate
 
 
@@ -55,3 +56,21 @@ def live(mae: float, coverage: float, n: int = 600) -> dict:
 )
 def test_monitor_check(model, problems):
     assert len(check(model, live(1.5, 0.0))) == problems
+
+
+def test_no_retrain_until_the_window_holds_the_new_models_forecasts():
+    now = pd.Timestamp("2026-12-15", tz="UTC")
+    assert not needs_retrain(["worse"], now - pd.Timedelta(days=5), now)
+    assert needs_retrain(["worse"], now - WINDOW - pd.Timedelta(days=1), now)
+    assert not needs_retrain([], now - WINDOW - pd.Timedelta(days=1), now)
+
+
+def test_fallback_is_raw_ecmwf_with_its_recent_error_range():
+    hours = pd.date_range("2026-12-01", periods=10, freq="h", tz="UTC")
+    history = pd.DataFrame(
+        {"timestamp": hours, "temperature_2m": 5.0, "temperature": 5.0 + np.arange(10) - 4.5}
+    )
+    df = pd.DataFrame({"temperature_2m": [2.0], "q10": 0.0, "q50": 9.0, "q90": 9.0})
+    out = fallback(df, history)
+    assert out["q50"].item() == 2.0
+    assert out["q10"].item() < 2.0 < out["q90"].item()

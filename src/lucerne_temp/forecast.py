@@ -2,9 +2,10 @@
 
     python -m lucerne_temp.forecast
 
-Appends to data/forecasts/ and writes forecasts/latest.json. Forecasts are published as
-files rather than through an API: they change once a day, so a server would add cost
-and moving parts without making them any fresher.
+Appends the model's forecast to data/forecasts/, where monitoring scores it, and writes
+forecasts/latest.json: the model's forecast, or raw ECMWF while the model is degraded.
+Forecasts are published as files rather than through an API: they change once a day,
+so a server would add cost and moving parts without making them any fresher.
 """
 
 import json
@@ -16,6 +17,7 @@ import pandas as pd
 from lucerne_temp.config import DATA_DIR, LOCAL_TZ
 from lucerne_temp.data import fetch_latest_forecast, load, save, update
 from lucerne_temp.model import COLUMNS, features, load_model, predict
+from lucerne_temp.monitor import fallback, health, scored
 
 LATEST = Path("forecasts/latest.json")
 # Stale observations would quietly degrade the forecast, so stop instead.
@@ -39,7 +41,7 @@ def forecast(now: pd.Timestamp, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     return pd.concat([nwp[["timestamp", "temperature_2m"]], pred], axis=1).assign(issued_at=now)
 
 
-def publish(df: pd.DataFrame, path: Path = LATEST) -> None:
+def publish(df: pd.DataFrame, source: str, path: Path = LATEST) -> None:
     path.parent.mkdir(exist_ok=True)
     records = [
         {
@@ -49,7 +51,8 @@ def publish(df: pd.DataFrame, path: Path = LATEST) -> None:
         }
         for row in df.itertuples()
     ]
-    payload = {"issued_at": f"{df['issued_at'].iloc[0]:%Y-%m-%dT%H:%MZ}", "hours": records}
+    issued_at = f"{df['issued_at'].iloc[0]:%Y-%m-%dT%H:%MZ}"
+    payload = {"issued_at": issued_at, "source": source, "hours": records}
     path.write_text(json.dumps(payload, indent=1), encoding="utf-8")
 
 
@@ -59,7 +62,12 @@ def main() -> None:
 
     df = forecast(pd.Timestamp(datetime.now(UTC)))
     save(df, "forecasts")
-    publish(df)
+    history = scored()
+    if health(history):
+        print("model degraded: publishing raw ECMWF instead")
+        publish(fallback(df, history), "ecmwf_fallback")
+    else:
+        publish(df, "model")
     print(df.to_string(index=False))
 
 

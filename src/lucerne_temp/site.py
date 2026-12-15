@@ -19,6 +19,7 @@ from lucerne_temp.monitor import (
     WINDOW,
     check,
     daily,
+    fallback,
     recent_scores,
     scored,
 )
@@ -54,7 +55,10 @@ def status(model: dict[str, float], raw: dict[str, float]) -> tuple[str, str]:
         return "wait", f"Not judged yet: {model['n']} of {MIN_HOURS} hours scored."
     problems = check(model, raw)
     if problems:
-        return "bad", "Degraded: " + "; ".join(problems) + "."
+        return "bad", (
+            "Degraded: " + "; ".join(problems) + ". Tomorrow shows raw ECMWF with its recent "
+            "error range until the model recovers."
+        )
     if model["n"] < COVERAGE_MIN_HOURS:
         return (
             "ok",
@@ -65,11 +69,14 @@ def status(model: dict[str, float], raw: dict[str, float]) -> tuple[str, str]:
 
 def build(data_dir: Path = DATA_DIR, site_dir: Path = SITE_DIR) -> Path:
     forecasts, observations = load("forecasts", data_dir), load("observations", data_dir)
-    next_day = tomorrow(forecasts)
-    day = next_day["timestamp"].dt.tz_convert(LOCAL_TZ).iloc[0]
     df = scored(data_dir)
     model, raw = recent_scores(df)
     state, sentence = status(model, raw)
+    if state == "bad":  # publish what forecast.py published: the fallback
+        newest = forecasts["issued_at"] == forecasts["issued_at"].max()
+        forecasts = pd.concat([forecasts[~newest], fallback(forecasts[newest], df)])
+    next_day = tomorrow(forecasts)
+    day = next_day["timestamp"].dt.tz_convert(LOCAL_TZ).iloc[0]
 
     days = "\n".join(
         f"<tr><td>{d}</td><td>{r.model:.2f}</td><td>{r.raw:.2f}</td><td>{r.inside:.0%}</td></tr>"

@@ -21,6 +21,7 @@ dependencies and no framework hiding the steps:
   the baselines and the current model.
 - **Live monitoring:** every forecast is scored against what was actually measured.
 - **Automatic retraining:** monthly, or as soon as monitoring sees the model degrade.
+- **Fallback:** while the model is degraded, the published forecast is raw ECMWF.
 
 **Stack:** Python · LightGBM · pandas · GitHub Actions · pytest · uv
 
@@ -64,7 +65,7 @@ flowchart LR
     subgraph "daily, 09:15 UTC"
         D[update data] --> F[forecast tomorrow] --> S[score past forecasts] --> W[publish dashboard]
     end
-    S -- degraded --> R
+    S -- "degraded, last retrain<br/>over 28 days ago" --> R
     subgraph "monthly, or when degraded"
         R[backtest + train] --> G{better than<br/>baselines and<br/>current model?}
         G -- yes --> P[promote]
@@ -127,7 +128,7 @@ src/lucerne_temp/
 ├── data.py      # download, validate, store
 ├── forecast.py  # daily forecast
 ├── model.py     # features, LightGBM, calibration, metrics
-├── monitor.py   # live scoring, retrain trigger
+├── monitor.py   # live scoring, retrain trigger, ECMWF fallback
 ├── site.py      # build the dashboard page
 ├── site.html    # the dashboard template
 └── train.py     # backtest, baselines, promotion gate
@@ -159,6 +160,16 @@ tests/           # one file per module, including the leakage test
   can't tell a near-tie from a real loss, and a retrain can't fix a tie anyway. The 0.1 is
   a judgement call, not a derived number. Coverage is judged only after three weeks,
   because a single calm or stormy week pushes it out of range on its own.
+- **A retrain needs time to show.** A new model can't change forecasts already made, so
+  the 28-day score stays bad for weeks after a retrain. Without a pause, the daily job
+  retrained every day in December 2026. Now a degraded score starts a retrain only if the
+  last one is over 28 days old.
+- **Fall back to the baseline.** While the model is degraded, `latest.json` and the
+  dashboard show raw ECMWF with the 10–90% range of its recent errors (`"source":
+  "ecmwf_fallback"`). The model keeps forecasting in the background and monitoring keeps
+  scoring it, so it comes back on its own once it beats ECMWF again. In December 2026 it
+  didn't: fog and inversions made ECMWF's errors swing from day to day, and the model had
+  seen only one winter to learn them from.
 - **Files instead of an API.** Forecasts change once a day, so `forecasts/latest.json`
   serves them. A web server would add cost and moving parts without making them fresher.
 - **Fail loudly, retry politely.** Data is validated before anything is written. Stale
